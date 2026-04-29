@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Commission Impact Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: rgba(255,255,255,0.08);
+    --accent: #00e5a0;
+    --accent2: #ff6b6b;
+    --accent3: #ffd166;
+    --text: #f0f4ff;
+    --muted: #8892aa;
+    --font-th: 'Prompt', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-th);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -30%;
+    right: -20%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0,229,160,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 48px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .header-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .header h1 {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+  }
+
+  .header h1 span {
+    color: var(--accent);
+  }
+
+  .header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 300;
+  }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 28px 24px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card.full-width {
+    grid-column: 1 / -1;
+    animation-delay: 0.2s;
+  }
+
+  .card-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+
+  /* Sliders */
+  .slider-group {
+    margin-bottom: 8px;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+
+  .slider-name {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .slider-value {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+
+  .slider-value .unit {
+    font-size: 13px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  input[type="range"].sales-slider {
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.1) var(--pct, 50%));
+  }
+
+  input[type="range"].commission-slider {
+    background: linear-gradient(to right, var(--accent3) 0%, var(--accent3) var(--pct, 16%), rgba(255,255,255,0.1) var(--pct, 16%));
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 3px solid var(--accent);
+    box-shadow: 0 0 0 4px rgba(0,229,160,0.15);
+    transition: box-shadow 0.2s;
+  }
+
+  input[type="range"].commission-slider::-webkit-slider-thumb {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 4px rgba(255,209,102,0.15);
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 8px rgba(0,229,160,0.2);
+  }
+
+  .slider-minmax {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Result numbers */
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-row:last-child { border-bottom: none; }
+
+  .result-label {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-green { background: var(--accent); }
+  .dot-red { background: var(--accent2); }
+  .dot-yellow { background: var(--accent3); }
+
+  .result-value {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .result-value .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 4px;
+    font-weight: 400;
+  }
+
+  .val-green { color: var(--accent); }
+  .val-red { color: var(--accent2); }
+  .val-yellow { color: var(--accent3); }
+
+  /* Bar chart */
+  .bar-section {
+    margin-top: 24px;
+  }
+
+  .bar-title {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+  }
+
+  .bar-group {
+    margin-bottom: 14px;
+  }
+
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+
+  .bar-meta-label { color: var(--muted); }
+  .bar-meta-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .bar-track {
+    height: 10px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .bar-sales { background: rgba(0,229,160,0.4); }
+  .bar-gross { background: var(--accent); }
+  .bar-commission { background: var(--accent2); }
+  .bar-net { background: linear-gradient(90deg, var(--accent), #00b8d9); }
+
+  /* Summary hero */
+  .summary-hero {
+    background: var(--surface2);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 16px;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(0,185,217,0.04));
+    border: 1px solid rgba(0,229,160,0.15);
+    animation: fadeUp 0.6s ease 0.3s both;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) {
+    .summary-hero { grid-template-columns: 1fr; gap: 20px; }
+  }
+
+  .hero-item {
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  .hero-item + .hero-item {
+    border-left: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .hero-item + .hero-item { border-left: none; border-top: 1px solid var(--border); padding-top: 20px; }
+  }
+
+  .hero-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .hero-number {
+    font-family: var(--font-mono);
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 6px;
+    transition: all 0.3s ease;
+  }
+
+  .hero-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  .hero-number.green { color: var(--accent); }
+  .hero-number.red { color: var(--accent2); }
+  .hero-number.blue { color: #60c4ff; }
+
+  /* Impact badge */
+  .impact-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 6px;
+    transition: all 0.3s;
+  }
+
+  .badge-warn { background: rgba(255,107,107,0.15); color: var(--accent2); }
+  .badge-ok { background: rgba(0,229,160,0.1); color: var(--accent); }
+
+  /* Percent impact line */
+  .impact-line {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: rgba(255,107,107,0.07);
+    border: 1px solid rgba(255,107,107,0.15);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    transition: all 0.3s;
+  }
+
+  .impact-line .impact-text { color: var(--muted); }
+  .impact-line .impact-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--accent2);
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flash {
+    animation: flash 0.3s ease;
+  }
+
+  @keyframes flash {
+    0% { opacity: 1; }
+    50% { opacity: 0.6; }
+    100% { opacity: 1; }
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 48px;
+    font-size: 11px;
+    color: rgba(136,146,170,0.5);
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    animation: fadeUp 0.6s ease 0.5s both;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-tag">● LIVE CALCULATOR</div>
+    <h1>Commission <span>Impact</span> Dashboard</h1>
+    <p>วิเคราะห์ผลกระทบของค่า Commission ต่อกำไรสุทธิแบบ Real-time</p>
+  </div>
+
+  <!-- Hero Summary -->
+  <div class="summary-hero">
+    <div class="hero-item">
+      <div class="hero-label">ยอดขาย</div>
+      <div class="hero-number blue" id="hero-sales">1,000</div>
+      <div class="hero-sub">ล้านบาท</div>
+    </div>
+    <div class="hero-item">
+      <div class="hero-label">ค่า Commission</div>
+      <div class="hero-number red" id="hero-commission">10.0</div>
+      <div class="hero-sub">ล้านบาท <span id="hero-commission-pct">(1.0%)</span></div>
+    </div>
+    <div class="hero-item">
+      <div class="hero-label">กำไรสุทธิหลังหัก</div>
+      <div class="hero-number green" id="hero-net">190.0</div>
+      <div class="hero-sub">ล้านบาท <span id="hero-net-pct">(19.0%)</span></div>
+    </div>
+  </div>
+
+  <!-- Sliders Row -->
+  <div class="main-grid">
+
+    <!-- Sales Slider -->
+    <div class="card">
+      <div class="card-label">INPUT 01</div>
+      <div class="card-title">ยอดขาย (Revenue)</div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-name">ยอดขายรวม</span>
+          <div class="slider-value">
+            <span id="val-sales">1,000</span>
+            <span class="unit">ล้านบาท</span>
+          </div>
+        </div>
+        <input type="range" class="sales-slider" id="slider-sales"
+               min="500" max="1500" value="1000" step="10">
+        <div class="slider-minmax">
+          <span>500 ล้าน</span>
+          <span>1,500 ล้าน</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commission Slider -->
+    <div class="card">
+      <div class="card-label">INPUT 02</div>
+      <div class="card-title">อัตรา Commission (%)</div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-name">% of Revenue</span>
+          <div class="slider-value">
+            <span id="val-commission">1.00</span>
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <input type="range" class="commission-slider" id="slider-commission"
+               min="0.5" max="3" value="1" step="0.05">
+        <div class="slider-minmax">
+          <span>0.5%</span>
+          <span>3.0%</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Results + Chart -->
+  <div class="main-grid">
+
+    <!-- Breakdown Numbers -->
+    <div class="card">
+      <div class="card-label">CALCULATION</div>
+      <div class="card-title">การคำนวณละเอียด</div>
+
+      <div class="result-row">
+        <div class="result-label">
+          <div class="dot dot-green"></div>
+          ยอดขาย
+        </div>
+        <div class="result-value val-green">
+          <span id="r-sales">1,000.0</span>
+          <span class="sub">ล้านบาท</span>
+        </div>
+      </div>
+
+      <div class="result-row">
+        <div class="result-label">
+          <div class="dot dot-green" style="background: rgba(0,229,160,0.4)"></div>
+          Gross Profit (20%)
+        </div>
+        <div class="result-value" style="color:#60c4ff">
+          <span id="r-gross">200.0</span>
+          <span class="sub">ล้านบาท</span>
+        </div>
+      </div>
+
+      <div class="result-row">
+        <div class="result-label">
+          <div class="dot dot-red"></div>
+          ค่า Commission (<span id="r-comm-pct-label">1.0</span>%)
+        </div>
+        <div class="result-value val-red">
+          <span id="r-commission">10.0</span>
+          <span class="sub">ล้านบาท</span>
+        </div>
+      </div>
+
+      <div class="result-row" style="border-top: 1px solid rgba(0,229,160,0.2); margin-top: 4px; padding-top: 18px">
+        <div class="result-label" style="color: var(--text); font-weight: 600;">
+          <div class="dot dot-green"></div>
+          กำไรสุทธิ
+        </div>
+        <div class="result-value val-green" style="font-size:24px">
+          <span id="r-net">190.0</span>
+          <span class="sub">ล้านบาท</span>
+        </div>
+      </div>
+
+      <div class="impact-line" id="impact-line">
+        <span class="impact-text">Commission กัดกำไรไป</span>
+        <span class="impact-val" id="impact-pct">5.0% ของกำไร Gross</span>
+      </div>
+    </div>
+
+    <!-- Visual Bar Chart -->
+    <div class="card">
+      <div class="card-label">VISUALIZATION</div>
+      <div class="card-title">สัดส่วนเทียบยอดขาย</div>
+
+      <div class="bar-section">
+
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span class="bar-meta-label">ยอดขาย (100%)</span>
+            <span class="bar-meta-val" style="color: rgba(0,229,160,0.6)"><span id="b-sales">1,000.0</span> ล้าน</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-sales" id="bar-sales" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span class="bar-meta-label">Gross Profit (20%)</span>
+            <span class="bar-meta-val" style="color:#60c4ff"><span id="b-gross">200.0</span> ล้าน</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-gross" id="bar-gross" style="width:20%"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span class="bar-meta-label">ค่า Commission (<span id="b-comm-pct">1.0</span>%)</span>
+            <span class="bar-meta-val" style="color:var(--accent2)"><span id="b-commission">10.0</span> ล้าน</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-commission" id="bar-commission" style="width:1%"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span class="bar-meta-label">กำไรสุทธิ (<span id="b-net-pct">19.0</span>%)</span>
+            <span class="bar-meta-val" style="color:var(--accent)"><span id="b-net">190.0</span> ล้าน</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-net" id="bar-net" style="width:19%"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-meta">
+            <span class="bar-meta-label">% Commission ต่อ Gross Profit</span>
+            <span class="bar-meta-val" style="color:var(--accent3)"><span id="b-impact-pct">5.0</span>%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-impact" style="width:5%; background:var(--accent3)"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">BIS Fitting · Commission Impact Calculator · Gross Margin = 20% Fixed</div>
+</div>
+
+<script>
+  const salesSlider = document.getElementById('slider-sales');
+  const commSlider = document.getElementById('slider-commission');
+
+  function fmt(n) {
+    return n.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  function updateSliderGradient(slider, pct, type) {
+    const color = type === 'sales' ? 'var(--accent)' : 'var(--accent3)';
+    slider.style.setProperty('--pct', pct + '%');
+    slider.style.background = `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, rgba(255,255,255,0.08) ${pct}%)`;
+  }
+
+  function calculate() {
+    const sales = parseFloat(salesSlider.value);        // in millions
+    const commPct = parseFloat(commSlider.value);       // percent
+
+    const gross = sales * 0.20;
+    const commission = sales * (commPct / 100);
+    const net = gross - commission;
+    const netPctOfSales = (net / sales) * 100;
+    const commImpactOnGross = (commission / gross) * 100;
+
+    // Slider gradients
+    const salesPct = ((sales - 500) / 1000) * 100;
+    const commSliderPct = ((commPct - 0.5) / 2.5) * 100;
+    updateSliderGradient(salesSlider, salesPct, 'sales');
+    updateSliderGradient(commSlider, commSliderPct, 'commission');
+
+    // Hero
+    setText('hero-sales', fmt(sales));
+    setText('hero-commission', fmt(commission));
+    setText('hero-commission-pct', `(${commPct.toFixed(1)}%)`);
+    setText('hero-net', fmt(net));
+    setText('hero-net-pct', `(${netPctOfSales.toFixed(1)}%)`);
+
+    // Sliders display
+    setText('val-sales', fmt(sales));
+    setText('val-commission', commPct.toFixed(2));
+
+    // Breakdown
+    setText('r-sales', fmt(sales));
+    setText('r-gross', fmt(gross));
+    setText('r-comm-pct-label', commPct.toFixed(1));
+    setText('r-commission', fmt(commission));
+    setText('r-net', fmt(net));
+    setText('impact-pct', `${commImpactOnGross.toFixed(1)}% ของกำไร Gross`);
+
+    // Bar labels
+    setText('b-sales', fmt(sales));
+    setText('b-gross', fmt(gross));
+    setText('b-comm-pct', commPct.toFixed(1));
+    setText('b-commission', fmt(commission));
+    setText('b-net-pct', netPctOfSales.toFixed(1));
+    setText('b-net', fmt(net));
+    setText('b-impact-pct', commImpactOnGross.toFixed(1));
+
+    // Bar widths (relative to sales = 100%)
+    document.getElementById('bar-gross').style.width = '20%';
+    document.getElementById('bar-commission').style.width = Math.min(commPct, 20) + '%';
+    document.getElementById('bar-net').style.width = Math.max(netPctOfSales, 0) + '%';
+    // Impact bar: % of gross (max 100%)
+    document.getElementById('bar-impact').style.width = Math.min(commImpactOnGross, 100) + '%';
+
+    // Impact line color
+    const impactLine = document.getElementById('impact-line');
+    if (commImpactOnGross > 20) {
+      impactLine.style.background = 'rgba(255,107,107,0.12)';
+      impactLine.style.borderColor = 'rgba(255,107,107,0.3)';
+    } else {
+      impactLine.style.background = 'rgba(255,209,102,0.07)';
+      impactLine.style.borderColor = 'rgba(255,209,102,0.2)';
+    }
+
+    // Net profit color warning
+    const heroNet = document.getElementById('hero-net');
+    if (net < 150) {
+      heroNet.style.color = 'var(--accent2)';
+    } else if (net < 180) {
+      heroNet.style.color = 'var(--accent3)';
+    } else {
+      heroNet.style.color = 'var(--accent)';
+    }
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  salesSlider.addEventListener('input', calculate);
+  commSlider.addEventListener('input', calculate);
+
+  // Init
+  calculate();
+</script>
+</body>
+</html>
